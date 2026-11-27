@@ -13,6 +13,7 @@
  */
 
 import { buildRetrieval } from './shared/scoring.mjs';
+import { buildRequestBody } from './shared/request.mjs';
 
 /* ── Configuration ──────────────────────────────────────────────────────────
  * These are the only two values a new deployment must change. Neither is a
@@ -28,13 +29,19 @@ const INDEX_URL =
 
 const GLOSSARY_URL = './config/glossary.json';
 const BOOSTS_URL = './config/boosts.json';
+const KEY_PAGES_URL = './config/key-pages.json';
+
+/** Must match MAX_QUERY_CHARS in the Worker. */
+const MAX_QUESTION_CHARS = 600;
+/** Show the remaining-characters count once this close to the limit. */
+const COUNT_FROM = 450;
 
 const EXAMPLE_PROMPTS = [
   'How do I get AdvanceHE Fellowship?',
-  'What support is there for CPD?',
+  'What is Teach Well?',
+  'Is there a CPD session on assessment and feedback?',
   'What is the connected curriculum?',
   'Tell me about categorical marking',
-  'What is happening at the Learning and Teaching Conference?',
 ];
 
 const AGENT_STEPS = [
@@ -68,6 +75,7 @@ const state = {
   index: FALLBACK_INDEX,
   glossary: [],
   boostConfig: {},
+  keyPages: [],
   usingFallback: true,
   busy: false,
 };
@@ -81,6 +89,7 @@ const el = {
   input: document.getElementById('question'),
   send: document.getElementById('send'),
   clear: document.getElementById('clear'),
+  count: document.getElementById('char-count'),
   limited: document.getElementById('limited-notice'),
   indexStatus: document.getElementById('index-status'),
 };
@@ -93,12 +102,14 @@ loadIndex();
 
 async function loadConfig() {
   // Config is optional. Missing files degrade ranking, they do not break it.
-  const [glossary, boosts] = await Promise.all([
+  const [glossary, boosts, keyPages] = await Promise.all([
     fetchJson(GLOSSARY_URL).catch(() => null),
     fetchJson(BOOSTS_URL).catch(() => null),
+    fetchJson(KEY_PAGES_URL).catch(() => null),
   ]);
   if (glossary?.entries) state.glossary = glossary.entries;
   if (boosts) state.boostConfig = boosts;
+  if (Array.isArray(keyPages?.keyPages)) state.keyPages = keyPages.keyPages;
 }
 
 async function loadIndex() {
@@ -155,23 +166,48 @@ function addMessage(message) {
   const li = document.createElement('li');
   li.className = `msg msg--${message.role}${message.error ? ' msg--error' : ''}`;
 
-  const avatar = document.createElement('span');
-  avatar.className = 'avatar';
-  avatar.setAttribute('aria-hidden', 'true');
-  avatar.textContent = message.role === 'user' ? 'You' : 'C';
+  if (message.role === 'user') {
+    // Each question is a heading, so screen reader users can move between
+    // questions and answers the way they move through a page.
+    const h = document.createElement('h2');
+    h.className = 'question';
+    const hidden = document.createElement('span');
+    hidden.className = 'visually-hidden';
+    hidden.textContent = 'You asked: ';
+    h.append(hidden, message.text);
+    li.append(h);
+  } else {
+    const answer = document.createElement('div');
+    answer.className = 'answer';
 
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
+    const label = document.createElement('p');
+    label.className = 'answer-label';
+    label.textContent = message.error ? 'Something went wrong' : 'Answer';
+    answer.append(label);
 
-  const sender = document.createElement('p');
-  sender.className = 'sender';
-  sender.textContent = message.role === 'user' ? 'You' : 'CADI Assist';
+    for (const rec of message.recommended || []) {
+      const p = document.createElement('p');
+      p.className = 'recommended';
+      const tag = document.createElement('span');
+      tag.className = 'recommended-tag';
+      tag.textContent = 'Recommended page';
+      const a = document.createElement('a');
+      a.href = rec.url;
+      a.textContent = rec.title;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      p.append(tag, a);
+      answer.append(p);
+    }
 
-  bubble.append(sender, ...renderRichText(message.text));
-  li.append(avatar, bubble);
+    answer.append(...renderRichText(message.text));
+    li.append(answer);
+  }
+
   el.messages.append(li);
 
-  li.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  li.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'nearest' });
 }
 
 /**
@@ -297,19 +333,40 @@ el.input.addEventListener('keydown', (event) => {
   }
 });
 
-// Grow the box with the text, up to the CSS max-height.
+// Grow the box with the text, up to the CSS max-height, and show how many
+// characters are left once the question gets long. The box itself refuses
+// typing past the limit (maxlength), so the Worker's limit is never a surprise.
 el.input.addEventListener('input', () => {
-  el.input.style.height = 'auto';
-  el.input.style.height = `${Math.min(el.input.scrollHeight, 144)}px`;
+  resizeInput();
+  updateCount();
 });
+
+function resizeInput() {
+  el.input.style.height = 'auto';
+  if (el.input.value) {
+    el.input.style.height = `${Math.min(el.input.scrollHeight, 144)}px`;
+  }
+}
+
+function updateCount() {
+  const left = MAX_QUESTION_CHARS - el.input.value.length;
+  const show = el.input.value.length >= COUNT_FROM;
+  el.count.hidden = !show;
+  if (show) el.count.textContent = `${left} character${left === 1 ? '' : 's'} left`;
+}
+
+function setInput(text) {
+  el.input.value = text;
+  resizeInput();
+  updateCount();
+}
 
 el.clear.addEventListener('click', () => {
   state.messages = [];
   el.messages.replaceChildren();
   stopThinking();
   el.welcome.hidden = false;
-  el.input.value = '';
-  el.input.style.height = 'auto';
+  setInput('');
   setBusy(false);
   el.input.focus();
 });
@@ -317,7 +374,7 @@ el.clear.addEventListener('click', () => {
 function setBusy(busy) {
   state.busy = busy;
   el.send.disabled = busy;
-  el.send.textContent = busy ? 'Sending…' : 'Send';
+  el.send.textContent = busy ? 'Asking…' : 'Ask';
 }
 
 async function submit() {
@@ -326,8 +383,8 @@ async function submit() {
 
   const priorMessages = state.messages.slice();
 
-  el.input.value = '';
-  el.input.style.height = 'auto';
+  // The box empties as soon as a question is sent, ready for the next one.
+  setInput('');
   addMessage({ role: 'user', text: question });
   setBusy(true);
   startThinking();
@@ -336,17 +393,10 @@ async function submit() {
   const retrieval = buildRetrieval(state.index, question, priorMessages, {
     glossary: state.glossary,
     boostConfig: state.boostConfig,
+    keyPages: state.keyPages,
   });
 
-  const payload = {
-    messages: [...priorMessages, { role: 'user', text: question }].map((m) => ({
-      role: m.role,
-      content: m.text,
-    })),
-    knowledge: retrieval.knowledge,
-    isGap: retrieval.isGap,
-    isWeak: retrieval.isWeak,
-  };
+  const payload = buildRequestBody(question, priorMessages, retrieval);
 
   try {
     const response = await fetch(PROXY_URL, {
@@ -363,7 +413,11 @@ async function submit() {
     }
 
     stopThinking();
-    addMessage({ role: 'assistant', text: data.text || 'No answer came back. Please try again.' });
+    addMessage({
+      role: 'assistant',
+      text: data.text || 'No answer came back. Please try again.',
+      recommended: retrieval.recommended,
+    });
   } catch (error) {
     console.error('CADI Assist:', error);
     stopThinking();
@@ -375,6 +429,9 @@ async function submit() {
           : String(error.message || error),
       error: true,
     });
+    // Put the question back so it can be sent again without retyping, unless
+    // the visitor has already started typing something else.
+    if (!el.input.value) setInput(question);
   } finally {
     setBusy(false);
     el.input.focus();
@@ -382,6 +439,7 @@ async function submit() {
 }
 
 function describeStatus(status) {
+  if (status === 400) return 'That question could not be sent. Try rewording it, or start a new search.';
   if (status === 403) return 'This assistant can only be used from the CADI website.';
   if (status === 429) return 'Too many questions just now. Please wait a moment and try again.';
   if (status === 503) return 'The assistant is not configured yet. Please let the Web Team know.';

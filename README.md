@@ -69,10 +69,12 @@ cadi-assist/
 ├── index.html                  the page: markup and styling
 ├── app.js                      the chat logic (plain ES module, no framework)
 ├── shared/
-│   └── scoring.mjs             RANKING — the only copy, imported by app and tests
+│   ├── scoring.mjs             RANKING — the only copy, imported by app and tests
+│   └── request.mjs             the request body sent to the Worker, shared the same way
 ├── config/
 │   ├── glossary.json           acronym and synonym expansion
-│   └── boosts.json             page priorities and de-priorities
+│   ├── boosts.json             page priorities and de-priorities
+│   └── key-pages.json          CADI's chosen starting page for a topic
 ├── worker/
 │   ├── worker.js               the Cloudflare Worker
 │   └── wrangler.toml           Worker configuration and all tunables
@@ -80,7 +82,7 @@ cadi-assist/
 │   └── crawl.py                the site crawler
 ├── requirements.txt            pinned crawler dependencies
 ├── eval/
-│   ├── cases.json              38 test queries taken from real analytics
+│   ├── cases.json              46 test queries: real analytics plus CADI feedback
 │   ├── run.mjs                 offline retrieval evaluation
 │   ├── smoke.mjs               offline end-to-end test, API call stubbed
 │   └── baseline.json           committed score, CI blocks regressions
@@ -141,6 +143,18 @@ This is not decoration. An earlier design applied boosts as a flat multiplier an
 
 Demotions apply in full with no gate — suppressing low-value content needs no hedging. The current demotions exist because 45 staff biography pages and 60 conference session stubs were crowding out real guidance.
 
+**Expired news** has one gated demotion of its own. CADI files news in academic-year folders (`/cadi-news/cadi-news-sep-2024-jul-2025/`); once a folder's end date has passed, its items are demoted by `expiredNewsWeight` — but only when a current page matched at least as many of the visitor's own words in its title or URL. Old news loses to current guidance on the same topic, never to unrelated pages. `TESTA` is the test for that: its only page is a 2025 news item, and it must still be found. The site publishes no article dates the crawler can read, so the folder name is the only age signal available.
+
+**Empty pages** — under `MIN_CONTENT_CHARS` (150) of body text — are never returned. Drupal tag pages such as `/teach-well` ("Subscribe to teach well") have short titles that score very well and nothing to say.
+
+### Key pages
+
+`config/key-pages.json` is CADI's editorial answer to "where should someone go for this?". When a question contains one of an entry's trigger phrases, that page is put first in what the model reads, the Worker tells the model it is CADI's recommended starting point, and the page is shown as a **Recommended page** link above the answer — so it appears even if the model words the answer differently.
+
+This is deliberately separate from boosts. A boost breaks ties; a key page is a decision a person made, triggered by specific phrases rather than by a weight. Entries are matched on the current question only, so a recommendation does not follow someone into an unrelated follow-up. A key page whose URL disappears from the index is skipped at run time and fails `node eval/run.mjs`, so a site restructure is noticed.
+
+The Worker accepts at most two recommendations, and only for URLs on the CADI site that are present in the knowledge block; anything else is dropped.
+
 ### Honest gaps
 
 Two signals are computed and passed to the Worker, which turns them into explicit instructions in the system prompt:
@@ -154,7 +168,7 @@ This is the part the previous version could not do. It padded results to 20 page
 
 ### Follow-up questions
 
-Ranking uses the current message plus the last 3 user messages. "What about the timetable?" on its own retrieves nothing; after "Tell me about CPD" it retrieves CPD pages. `eval/smoke.mjs` asserts exactly that.
+Ranking uses the current message plus the last 3 user messages. The request carries the last four complete exchanges, with each earlier answer capped at 4,000 characters (`shared/request.mjs`); the Worker limits *questions* to 600 characters and earlier *answers* to 6,000. Before 2.1 the 600 limit applied to answers too, which refused every follow-up question. "What about the timetable?" on its own retrieves nothing; after "Tell me about CPD" it retrieves CPD pages. `eval/smoke.mjs` asserts exactly that.
 
 ---
 
@@ -239,14 +253,14 @@ It reads `sitemap.xml` first, then follows links; respects `robots.txt`; waits 0
 Both run offline. No API key, no network, no cost, under a second.
 
 ```bash
-node eval/run.mjs              # retrieval quality: 38 real queries
+node eval/run.mjs              # retrieval quality: 46 queries, plus key-page checks
 node eval/run.mjs --verbose     # ...with the top 3 results for each
 node eval/smoke.mjs             # end-to-end contract, API call stubbed
 ```
 
 `eval/run.mjs` scores against `eval/baseline.json` and exits non-zero on a regression, which is how `eval.yml` blocks a merge that makes search worse. If a change is an intentional improvement, re-run with `--save-baseline` and commit the new figure.
 
-The cases that assert *low confidence* matter more than the score suggests. `timetbale`, `peer review` and `enABLe` are among the most-searched terms on the site and none of them has a page. Those assertions record real content gaps and stop a later tuning pass from quietly replacing "I could not find that" with a confident wrong answer.
+The cases that assert *low confidence* matter more than the score suggests. `timetbale` and `enABLe` are among the most-searched terms on the site and neither has a page. (`peer review` was on that list until CADI published a Peer Observation page in autumn 2026; it is now expected to find it.) Those assertions record real content gaps and stop a later tuning pass from quietly replacing "I could not find that" with a confident wrong answer.
 
 ---
 

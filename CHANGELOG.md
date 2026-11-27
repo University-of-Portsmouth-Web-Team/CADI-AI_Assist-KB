@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.1 — November 2026
+
+Changes from CADI's review of the demo (Marie Kendall-Waters, 18 September 2026). **Both halves need deploying**: `git push` updates the page, and the Worker must be redeployed separately — `/health` now reports `"version": "2.1.0"` so you can confirm it.
+
+### Fixed
+
+| # | Problem | Fix |
+|---|---|---|
+| 32 | Every follow-up question failed with "Messages are limited to 600 characters". The Worker applied the 600-character question limit to *every* message in the conversation, including the assistant's own earlier answers, which are normally 1,000–2,500 characters. The only way out was Clear. The smoke test missed it because its stubbed answer was 25 characters long. | Worker: questions limited to `MAX_QUERY_CHARS` (600), earlier answers to `MAX_ANSWER_CHARS` (6,000). Browser: sends only the last four complete exchanges, trims long earlier answers, and drops failed exchanges (`shared/request.mjs`, shared with the smoke test). The question box has `maxlength="600"` and shows the characters left from 450, so the limit can no longer be hit by surprise. A failed question is put back in the box. Smoke test now uses a full-length answer and was confirmed to fail against the 2.0 Worker with the exact message CADI reported. |
+| 33 | "What is Teach Well" answered from a January 2025 recruitment news item. The top result was actually the Drupal tag page `/teach-well`, whose entire content is "Subscribe to teach well": no information, but a two-word title that scored highly. | Pages with under 150 characters of content are never returned (also removes the 404 page and two test pages the crawler had indexed). Expired news is demoted where a current page covers the same words — see README §3. Teach Well is also a key page (below). |
+| 34 | "Is there a CPD session on Assessment and Feedback?" did not lead with CPD and Support. Ranking correctly found the Assessment and Feedback pages, but the question is really about CPD. | New `config/key-pages.json`: CADI's chosen starting page for a topic, shown as a Recommended page link and passed to the model as its starting point. Initial entries: CPD and Support, and the PGCert HE (for Teach Well). |
+| 35 | Two eval cases had gone stale: `peer review` and `observe well` expected a content gap and the `/teach-well` tag page respectively. CADI has since published a Peer Observation page. | Both now expect `peer-observation`. 8 new cases from CADI's feedback; baseline 46/46. |
+
+### Changed
+
+- **Light design**, at CADI's request: light grey page, black text, University purple for structure and University blue for links and buttons. Each question is shown as a heading with its answer beneath, more like a results page than a chat. WCAG 2.2 AA contrast checked; the question box stacks full-width on phones.
+- Buttons renamed: **Send** → **Ask**, **Clear** → **New search**.
+- Example prompts now include CADI's two test questions.
+- Worker prompt: news items are described as dated announcements, and guidance pages are linked before news on the same topic.
+
 ## 2.0.1 — 8 September 2026
 
 The weekly crawl had been failing on every run. No code was wrong; the workflow was.

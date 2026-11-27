@@ -1,0 +1,44 @@
+{
+  "_readme": [
+    "Key pages: CADI's own answer to 'where should someone go for this?'.",
+    "",
+    "When a visitor's question contains any phrase in 'when', the page at 'url'",
+    "is put at the top of what the assistant reads, and the assistant is told",
+    "that CADI recommends it as the place to start. The page is also shown as a",
+    "'Recommended page' link above the answer, so it appears even if the model",
+    "words its answer differently.",
+    "",
+    "This is NOT the same as boosts.json. A boost only breaks ties between pages",
+    "that are already relevant. A key page is an editorial decision: CADI is",
+    "saying 'for this topic, always start here'. That is why it needs explicit",
+    "trigger phrases rather than a weight.",
+    "",
+    "HOW TO ADD ONE",
+    "  - 'url' must be a page that exists in search-index.json. If the page",
+    "    moves, the entry is skipped and `node eval/run.mjs` reports it.",
+    "  - 'when' phrases are matched as whole words, ignoring case and",
+    "    punctuation. 'cpd' matches 'Is there CPD on marking?' but not 'cpds'.",
+    "    Add the spellings people really use (see the analytics export).",
+    "  - Keep phrases specific. 'session' alone would also catch conference",
+    "    sessions; 'cpd session' does not.",
+    "  - 'note' is optional context for the assistant, written as plain fact.",
+    "    It is shown to the model, never to the visitor.",
+    "  - Order matters: if a question triggers more than two entries, the first",
+    "    two in this file win."
+  ],
+
+  "keyPages": [
+    {
+      "url": "https://cadi.port.ac.uk/cpd-and-support/postgraduate-certificate-learning-and-teaching-higher-education",
+      "when": ["teach well", "teachwell", "teach-well", "pgcert", "pgcerthe", "pg cert", "pg cert he", "postgraduate certificate"],
+      "note": "Teach Well: Principles to Practice is Module 1 of the PGCert HE. This page is the current overview of the programme and how to join.",
+      "reason": "Marie Kendall-Waters, Sep 2026: 'What is Teach Well' was landing on a 2025 recruitment news item."
+    },
+    {
+      "url": "https://cadi.port.ac.uk/cpd-and-support",
+      "when": ["cpd", "cpd session", "cpd sessions", "workshop", "workshops", "training session", "training sessions", "professional development", "docebo"],
+      "note": "This is CADI's listing of CPD workshops and support. Specific session dates and booking are not in the knowledge base.",
+      "reason": "Marie Kendall-Waters, Sep 2026: 'Is there a CPD session on Assessment and Feedback?' should start at CPD and Support."
+    }
+  ]
+}

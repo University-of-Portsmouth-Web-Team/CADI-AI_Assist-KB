@@ -13,38 +13,40 @@
 
   <style>
     /* ── University of Portsmouth brand tokens ──────────────────────────────
-       Palette and type from the UoP brand guidelines. Zero border-radius
-       throughout: the brand uses square corners, so nothing here is rounded.
+       Light theme, at CADI's request (Sep 2026): light grey page, black text,
+       University purple for structure and University blue for anything you
+       can click. Zero border-radius throughout: the brand uses square corners.
        Aero, the primary brand typeface, is licensed and not on Google Fonts,
        so Encode Sans Expanded carries the headings as the approved web
-       alternative. */
-    :root {
-      --primary-dark:  #3C023C;
-      --primary:       #621360;
-      --secondary-dark:#0078B4;
-      --secondary:     #00A0FF;
-      --black:         #000000;
-      --dark-grey:     #505457;
-      --mid-grey:      #ABAAAA;
-      --light-grey:    #D1D1D1;
-      --lighter-grey:  #F7F7F7;
-      --off-white:     #FAFAFA;
-      --white:         #FFFFFF;
+       alternative.
 
-      --surface:       rgba(255,255,255,0.05);
-      --surface-hover: rgba(255,255,255,0.09);
-      --hairline:      rgba(255,255,255,0.16);
+       Contrast (WCAG 2.2 AA): black on #F2F2F2 is 18.1:1; #0078B4 links on
+       white are 4.5:1; #505457 secondary text on #F2F2F2 is 6.9:1; the #767676
+       input border on white is 4.5:1, above the 3:1 needed for a control. */
+    :root {
+      --purple-dark:  #3C023C;
+      --purple:       #621360;
+      --blue:         #0078B4;
+      --blue-hover:   #004F76;
+      --blue-tint:    #EEF6FB;
+      --black:        #000000;
+      --dark-grey:    #505457;
+      --control-grey: #767676;
+      --rule:         #D1D1D1;
+      --page:         #F2F2F2;
+      --white:        #FFFFFF;
+      --warn:         #B35900;
 
       --font-display: 'Encode Sans Expanded', 'Segoe UI', sans-serif;
       --font-body:    'Open Sans', 'Segoe UI', sans-serif;
 
-      --step: 0.75rem;
       --max-width: 52rem;
+      --gutter: 1.25rem;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
 
-    html { -webkit-text-size-adjust: 100%; }
+    html { -webkit-text-size-adjust: 100%; background: var(--page); }
 
     body {
       margin: 0;
@@ -52,17 +54,21 @@
       font-family: var(--font-body);
       font-size: 1rem;
       line-height: 1.6;
-      color: var(--off-white);
-      background: linear-gradient(160deg, var(--primary-dark) 0%, var(--primary) 55%, var(--primary-dark) 100%);
-      background-attachment: fixed;
+      color: var(--black);
+      background: var(--page);
       display: flex;
       flex-direction: column;
     }
 
     /* Keyboard users must always be able to see where they are. */
     :focus-visible {
-      outline: 3px solid var(--secondary);
+      outline: 3px solid var(--blue);
       outline-offset: 2px;
+    }
+
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
 
     .skip-link {
@@ -70,39 +76,39 @@
       left: -9999px;
       top: 0;
       background: var(--white);
-      color: var(--primary-dark);
-      padding: var(--step);
+      color: var(--purple);
+      padding: 0.75rem;
       font-weight: 700;
       z-index: 10;
     }
     .skip-link:focus { left: 0; }
 
+    a { color: var(--blue); text-decoration: underline; text-underline-offset: 0.15em; }
+    a:hover { color: var(--blue-hover); text-decoration-thickness: 2px; }
+
     /* ── Header ─────────────────────────────────────────────────────────── */
     header {
-      border-bottom: 1px solid var(--hairline);
-      padding: 1.25rem 1.25rem 1rem;
+      background: var(--white);
+      border-top: 4px solid var(--purple);
+      border-bottom: 1px solid var(--rule);
+      padding: 0.875rem var(--gutter);
     }
     .header-inner {
       max-width: var(--max-width);
       margin: 0 auto;
       display: flex;
       align-items: baseline;
-      gap: 0.75rem;
+      gap: 0.25rem 1rem;
       flex-wrap: wrap;
     }
     .wordmark {
       font-family: var(--font-display);
       font-weight: 800;
-      font-size: 1.25rem;
-      letter-spacing: 0.02em;
+      font-size: 1.125rem;
+      color: var(--purple);
       margin: 0;
     }
-    .wordmark span { color: var(--secondary); }
-    .tagline {
-      font-size: 0.875rem;
-      color: var(--light-grey);
-      margin: 0;
-    }
+    .tagline { font-size: 0.875rem; color: var(--dark-grey); margin: 0; }
 
     /* ── Main ───────────────────────────────────────────────────────────── */
     main {
@@ -110,28 +116,34 @@
       width: 100%;
       max-width: var(--max-width);
       margin: 0 auto;
-      padding: 1.5rem 1.25rem 0;
+      padding: 1.75rem var(--gutter) 0;
     }
 
     .notice {
-      border-left: 4px solid var(--secondary);
-      background: var(--surface);
+      border-left: 4px solid var(--warn);
+      background: var(--white);
       padding: 0.75rem 1rem;
       margin-bottom: 1.25rem;
       font-size: 0.875rem;
     }
     .notice[hidden] { display: none; }
-    .notice--warn { border-left-color: #FFB020; }
 
     /* ── Welcome ────────────────────────────────────────────────────────── */
-    .welcome h2 {
+    .welcome h1 {
       font-family: var(--font-display);
       font-weight: 700;
       font-size: 1.5rem;
       line-height: 1.3;
+      color: var(--purple-dark);
       margin: 0 0 0.5rem;
     }
-    .welcome p { color: var(--light-grey); margin: 0 0 1.5rem; max-width: 40rem; }
+    .welcome > p { color: var(--dark-grey); margin: 0 0 1.25rem; max-width: 40rem; }
+    .welcome h2 {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 700;
+      margin: 0 0 0.5rem;
+    }
 
     .prompts {
       list-style: none;
@@ -144,76 +156,80 @@
     .prompt-chip {
       font-family: var(--font-body);
       font-size: 0.875rem;
-      color: var(--off-white);
-      background: var(--surface);
-      border: 1px solid var(--hairline);
+      color: var(--black);
+      background: var(--white);
+      border: 1px solid var(--rule);
       border-radius: 0;
       padding: 0.5rem 0.875rem;
       cursor: pointer;
       text-align: left;
     }
-    .prompt-chip:hover { background: var(--surface-hover); border-color: var(--secondary); }
+    .prompt-chip:hover { border-color: var(--blue); color: var(--blue-hover); }
 
-    /* ── Messages ───────────────────────────────────────────────────────── */
+    /* ── Questions and answers ──────────────────────────────────────────── */
     .messages { margin: 0; padding: 0; list-style: none; }
 
-    .msg {
-      display: grid;
-      grid-template-columns: 2rem 1fr;
-      gap: 0.75rem;
-      margin-bottom: 1.25rem;
-    }
-    .avatar {
-      width: 2rem;
-      height: 2rem;
-      display: grid;
-      place-items: center;
+    /* The question reads like the heading of a results page: it is the one
+       large, confident element on screen, and everything else stays quiet. */
+    .msg--user { margin: 2rem 0 0.75rem; }
+    .msg--user:first-child { margin-top: 0; }
+    .question {
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: 0.75rem;
-      color: var(--white);
-      background: var(--dark-grey);
+      font-size: 1.25rem;
+      line-height: 1.35;
+      color: var(--black);
+      margin: 0;
+      padding-left: 0.875rem;
+      border-left: 4px solid var(--purple);
+      overflow-wrap: break-word;
     }
-    .msg--assistant .avatar {
-      background: linear-gradient(140deg, var(--secondary-dark), var(--secondary));
-      color: var(--primary-dark);
+
+    .answer {
+      background: var(--white);
+      border: 1px solid var(--rule);
+      padding: 1rem 1.25rem 1.125rem;
     }
-    .bubble {
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      padding: 0.75rem 1rem;
-      min-width: 0;
-    }
-    .msg--assistant .bubble {
-      border-left: 4px solid var(--secondary);
-    }
-    .msg--error .bubble { border-left-color: #FFB020; }
-    .sender {
-      font-family: var(--font-display);
+    .msg--error .answer { border-left: 4px solid var(--warn); }
+    .answer-label {
+      font-size: 0.8125rem;
       font-weight: 700;
-      font-size: 0.6875rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--mid-grey);
-      margin: 0 0 0.25rem;
+      color: var(--dark-grey);
+      margin: 0 0 0.5rem;
     }
-    .bubble p { margin: 0 0 0.75rem; overflow-wrap: break-word; }
-    .bubble p:last-child { margin-bottom: 0; }
-    .bubble ul, .bubble ol { margin: 0 0 0.75rem; padding-left: 1.25rem; }
-    .bubble a { color: var(--secondary); text-decoration: underline; }
-    .bubble a:hover { text-decoration-thickness: 2px; }
+    .answer p, .answer ul, .answer ol { max-width: 68ch; }
+    .answer p { margin: 0 0 0.75rem; overflow-wrap: break-word; }
+    .answer p:last-child { margin-bottom: 0; }
+    .answer ul, .answer ol { margin: 0 0 0.75rem; padding-left: 1.25rem; }
+
+    .answer .recommended {
+      display: flex;
+      flex-direction: column;
+      gap: 0.125rem;
+      background: var(--blue-tint);
+      border-left: 4px solid var(--blue);
+      padding: 0.625rem 0.875rem;
+      margin: 0 0 1rem;
+    }
+    .recommended-tag { font-size: 0.8125rem; font-weight: 700; color: var(--dark-grey); }
+    .recommended a { font-weight: 700; color: var(--blue-hover); }
 
     /* ── Thinking indicator ─────────────────────────────────────────────── */
-    .steps { list-style: none; margin: 0; padding: 0; font-size: 0.875rem; color: var(--light-grey); }
+    #thinking:not(:empty) {
+      background: var(--white);
+      border: 1px solid var(--rule);
+      padding: 0.75rem 1.25rem;
+    }
+    .steps { list-style: none; margin: 0; padding: 0; font-size: 0.875rem; color: var(--dark-grey); }
     .steps li { display: flex; align-items: center; gap: 0.5rem; }
     .spinner {
       width: 0.75rem; height: 0.75rem;
-      border: 2px solid var(--hairline);
-      border-top-color: var(--secondary);
+      border: 2px solid var(--rule);
+      border-top-color: var(--blue);
       animation: spin 0.7s linear infinite;
       flex: 0 0 auto;
     }
-    .tick { color: var(--secondary); flex: 0 0 auto; width: 0.75rem; text-align: center; }
+    .tick { color: var(--blue); flex: 0 0 auto; width: 0.75rem; text-align: center; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     @media (prefers-reduced-motion: reduce) {
@@ -221,13 +237,14 @@
       * { scroll-behavior: auto !important; }
     }
 
-    /* ── Composer ───────────────────────────────────────────────────────── */
+    /* ── Question box ───────────────────────────────────────────────────── */
     .composer-wrap {
       position: sticky;
       bottom: 0;
-      background: linear-gradient(to top, var(--primary-dark) 55%, rgba(60,2,60,0));
-      padding: 1rem 1.25rem 0.75rem;
-      margin-top: 1.5rem;
+      background: var(--white);
+      border-top: 1px solid var(--rule);
+      padding: 0.875rem var(--gutter) 0.625rem;
+      margin-top: 1.75rem;
     }
     .composer {
       max-width: var(--max-width);
@@ -236,67 +253,69 @@
       gap: 0.5rem;
       align-items: flex-end;
     }
-    label.visually-hidden {
-      position: absolute; width: 1px; height: 1px;
-      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-    }
     textarea {
       flex: 1 1 auto;
       font-family: var(--font-body);
       font-size: 1rem;
       line-height: 1.5;
-      color: var(--off-white);
-      background: rgba(0,0,0,0.28);
-      border: 1px solid var(--hairline);
+      color: var(--black);
+      background: var(--white);
+      border: 1px solid var(--control-grey);
       border-radius: 0;
       padding: 0.625rem 0.75rem;
       resize: none;
-      min-height: 2.75rem;
+      min-height: 2.875rem;
       max-height: 9rem;
     }
-    textarea::placeholder { color: var(--mid-grey); }
-    textarea:focus { border-color: var(--secondary); }
+    textarea::placeholder { color: var(--dark-grey); }
+    textarea:focus-visible { outline-offset: 0; border-color: var(--blue); }
 
-    button.primary, button.ghost {
+    button.primary, button.secondary {
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: 0.8125rem;
-      letter-spacing: 0.03em;
+      font-size: 0.875rem;
       border-radius: 0;
-      padding: 0.75rem 1.125rem;
+      min-height: 2.875rem;
+      padding: 0 1.125rem;
       cursor: pointer;
       flex: 0 0 auto;
     }
     button.primary {
-      color: var(--primary-dark);
-      background: var(--secondary);
-      border: 1px solid var(--secondary);
+      color: var(--white);
+      background: var(--blue);
+      border: 1px solid var(--blue);
     }
-    button.primary:hover:not(:disabled) { background: var(--white); border-color: var(--white); }
-    button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.ghost {
-      color: var(--light-grey);
-      background: transparent;
-      border: 1px solid var(--hairline);
+    button.primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary {
+      color: var(--purple);
+      background: var(--white);
+      border: 1px solid var(--purple);
     }
-    button.ghost:hover { color: var(--white); border-color: var(--white); }
+    button.secondary:hover { color: var(--white); background: var(--purple); }
 
     .composer-meta {
       max-width: var(--max-width);
       margin: 0.5rem auto 0;
       display: flex;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 0.25rem 1rem;
       font-size: 0.75rem;
-      color: var(--mid-grey);
+      color: var(--dark-grey);
       flex-wrap: wrap;
     }
     .composer-meta p { margin: 0; }
+    .char-count { font-weight: 700; color: var(--black); }
+    .char-count[hidden] { display: none; }
 
     @media (max-width: 34rem) {
-      .msg { grid-template-columns: 1.5rem 1fr; gap: 0.5rem; }
-      .avatar { width: 1.5rem; height: 1.5rem; font-size: 0.625rem; }
-      button.primary, button.ghost { padding: 0.75rem 0.875rem; }
+      :root { --gutter: 0.875rem; }
+      .question { font-size: 1.125rem; }
+      .answer { padding: 0.875rem 1rem; }
+      /* Full-width question box on phones, buttons on the row beneath. */
+      .composer { flex-wrap: wrap; }
+      textarea { flex-basis: 100%; }
+      button.primary { flex: 1 1 auto; }
     }
   </style>
 </head>
@@ -305,7 +324,7 @@
 
   <header>
     <div class="header-inner">
-      <p class="wordmark">CADI <span>Assist</span></p>
+      <p class="wordmark">CADI Assist</p>
       <p class="tagline">Answers drawn from the CADI website</p>
     </div>
   </header>
@@ -321,13 +340,14 @@
     </div>
 
     <div class="welcome" id="welcome">
-      <h2>What would you like to know?</h2>
+      <h1>What would you like to know?</h1>
       <p>
         Ask in your own words — about CPD, fellowship routes, assessment, learning design,
         digital tools or CADI events. Answers come from the CADI website, with links to the
         pages they came from.
       </p>
-      <ul class="prompts" id="prompts"></ul>
+      <h2 id="prompts-heading">Try one of these</h2>
+      <ul class="prompts" id="prompts" aria-labelledby="prompts-heading"></ul>
     </div>
 
     <ul class="messages" id="messages" aria-live="polite" aria-label="Conversation"></ul>
@@ -337,14 +357,16 @@
   <div class="composer-wrap">
     <form class="composer" id="composer">
       <label class="visually-hidden" for="question">Your question</label>
-      <textarea id="question" name="question" rows="1"
+      <textarea id="question" name="question" rows="1" maxlength="600"
                 placeholder="Ask a question in your own words…"
+                aria-describedby="char-count"
                 autocomplete="off" enterkeyhint="send"></textarea>
-      <button type="submit" class="primary" id="send">Send</button>
-      <button type="button" class="ghost" id="clear">Clear</button>
+      <button type="submit" class="primary" id="send">Ask</button>
+      <button type="button" class="secondary" id="clear">New search</button>
     </form>
     <div class="composer-meta">
       <p>AI-generated answer. Always check the linked page.</p>
+      <p class="char-count" id="char-count" aria-live="polite" hidden></p>
       <p id="index-status">Loading CADI pages…</p>
     </div>
   </div>
@@ -353,7 +375,7 @@
   <noscript>
     <div style="max-width:52rem;margin:1.5rem auto;padding:0 1.25rem">
       <p>CADI Assist needs JavaScript. Please use
-        <a href="https://cadi.port.ac.uk" style="color:#00A0FF">the CADI website</a> instead.</p>
+        <a href="https://cadi.port.ac.uk">the CADI website</a> instead.</p>
     </div>
   </noscript>
 </body>

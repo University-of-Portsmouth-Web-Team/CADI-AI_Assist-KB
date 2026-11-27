@@ -60,7 +60,11 @@ PER_DAY_PER_IP = "100"
 PER_DAY_TOTAL = "600"
 
 # ── Request size limits ──────────────────────────────────────────────────────
+# MAX_QUERY_CHARS limits what a visitor types. MAX_ANSWER_CHARS limits each
+# earlier answer sent back as conversation history; it must be well above the
+# length of a normal answer, or follow-up questions are refused.
 MAX_QUERY_CHARS = "600"
+MAX_ANSWER_CHARS = "6000"
 MAX_KNOWLEDGE_CHARS = "60000"
 MAX_TURNS = "20"
 

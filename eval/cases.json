@@ -9,6 +9,8 @@
     "  expect_in_top_3      one of the top three results must contain this string",
     "  expect_weak          retrieval must report low confidence (nothing really answers this)",
     "  expect_gap           retrieval must find nothing at all",
+    "  expect_recommended   CADI's key page (config/key-pages.json) must be this URL",
+    "  expect_not_in_top_3  no top-three result may contain this string",
     "",
     "The expect_weak and expect_gap cases matter more than the score suggests.",
     "They assert that certain questions return an honest 'not on this site'. Any",
@@ -162,13 +164,15 @@
     },
     {
       "query": "observe well",
-      "expect_in_top_3": "teach-well",
-      "category": "synonym"
+      "expect_in_top_3": "peer-observation",
+      "category": "synonym",
+      "note": "Previously matched the empty /teach-well tag page, which is now excluded."
     },
     {
       "query": "peer review",
-      "category": "content-gap",
-      "expect_weak": true
+      "category": "synonym",
+      "expect_in_top_3": "peer-observation",
+      "note": "Was a content gap until CADI published /learning-design/peer-observation (autumn 2026)."
     },
     {
       "query": "call for paper",
@@ -204,6 +208,42 @@
       "query": "xqzjvw",
       "category": "unknown-term",
       "expect_gap": true
+    },
+    {
+      "query": "What is Teach Well",
+      "category": "cadi-feedback",
+      "expect_recommended": "postgraduate-certificate",
+      "expect_not_in_top_3": "recruiting-now-tb2-jan-2025",
+      "note": "Marie Kendall-Waters, 18 Sep 2026"
+    },
+    {
+      "query": "teachwell",
+      "category": "cadi-feedback",
+      "expect_recommended": "postgraduate-certificate"
+    },
+    {
+      "query": "Is there a CPD session on Assessment and Feedback?",
+      "category": "cadi-feedback",
+      "expect_recommended": "/cpd-and-support",
+      "expect_in_top_3": "/assessment-and-feedback",
+      "note": "Marie Kendall-Waters, 18 Sep 2026"
+    },
+    {
+      "query": "cpd workshops",
+      "category": "cadi-feedback",
+      "expect_recommended": "/cpd-and-support"
+    },
+    {
+      "query": "wellbeing day",
+      "category": "cadi-feedback",
+      "expect_not_in_top_3": "port.ac.uk/teach-well",
+      "note": "Empty tag page used to win on the prefix 'well'."
+    },
+    {
+      "query": "conference sessions",
+      "category": "cadi-feedback",
+      "expect_not_in_top_3": "marie-test",
+      "note": "Key-page trigger is 'cpd session', not 'session': conference questions must not get the CPD recommendation."
     }
   ]
 }

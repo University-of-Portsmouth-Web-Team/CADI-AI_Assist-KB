@@ -22,6 +22,15 @@
     "known low-value content needs no hedging."
   ],
   "boostFloor": 0.6,
+
+  "_expiredNews": [
+    "expiredNewsWeight applies to news filed in an academic-year folder whose end",
+    "date has passed, e.g. /cadi-news/cadi-news-sep-2024-jul-2025/. It stacks with",
+    "the /cadi-news/ weight below (0.85 x 0.6 = about 0.5). The folder name is",
+    "read automatically, so nothing needs editing when a new year's folder appears.",
+    "Added after 'What is Teach Well' returned a January 2025 recruitment notice."
+  ],
+  "expiredNewsWeight": 0.6,
   "boosts": [
     {
       "match": "^/cpd-and-support$",

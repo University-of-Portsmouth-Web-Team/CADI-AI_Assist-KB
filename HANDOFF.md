@@ -262,9 +262,9 @@ Index: 241 pages   Cases: 38
   ok   typo-unknown         1/1
   ok   unknown-term         2/2
 
-Score: 38/38
+Score: 46/46
 
-Baseline 38/38 held.
+Baseline 46/46 held.
 ```
 
 To see what it actually chose for each question — genuinely worth a look, it tells you a lot about how the thing behaves:
@@ -1056,7 +1056,7 @@ Also: `/teach-well` indexes with 43 characters of content, and two Teach Well pa
 
 ```powershell
 # Tests — free, offline, no key needed
-node eval/run.mjs                  # ranking quality (expect 38/38)
+node eval/run.mjs                  # ranking quality (expect 46/46)
 node eval/run.mjs --verbose         # ...showing top 3 per question
 node eval/smoke.mjs                # end-to-end (expect 33/33)
 

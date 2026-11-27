@@ -28,6 +28,7 @@ const saveBaseline = process.argv.includes('--save-baseline');
 const index = JSON.parse(readFileSync(join(root, 'search-index.json'), 'utf8')).pages;
 const glossary = JSON.parse(readFileSync(join(root, 'config/glossary.json'), 'utf8')).entries;
 const boostConfig = JSON.parse(readFileSync(join(root, 'config/boosts.json'), 'utf8'));
+const { keyPages } = JSON.parse(readFileSync(join(root, 'config/key-pages.json'), 'utf8'));
 const { cases } = JSON.parse(readFileSync(join(here, 'cases.json'), 'utf8'));
 
 const baselinePath = join(here, 'baseline.json');
@@ -72,6 +73,23 @@ function check(testCase, result) {
       detail: hit ? `top 3 includes ${short(hit.url)}` : `top 3 = ${three.map((p) => short(p.url)).join(', ') || 'nothing'}`,
     });
   }
+  if (testCase.expect_recommended) {
+    const rec = result.recommended?.[0];
+    const ok = Boolean(rec && rec.url.includes(testCase.expect_recommended));
+    checks.push({
+      pass: ok,
+      detail: ok ? `recommended ${short(rec.url)}` : `recommended ${rec ? short(rec.url) : 'nothing'}, wanted ${testCase.expect_recommended}`,
+    });
+  }
+  if (testCase.expect_not_in_top_3) {
+    const three = matched.slice(0, 3);
+    const needle = testCase.expect_not_in_top_3.toLowerCase();
+    const hit = three.find((p) => p.url.toLowerCase().includes(needle));
+    checks.push({
+      pass: !hit,
+      detail: hit ? `top 3 should not include ${short(hit.url)}` : `top 3 clear of ${testCase.expect_not_in_top_3}`,
+    });
+  }
   if (!checks.length) return { pass: false, detail: 'case has no assertion' };
 
   const failed = checks.filter((c) => !c.pass);
@@ -83,12 +101,25 @@ function check(testCase, result) {
 
 const results = [];
 for (const testCase of cases) {
-  const retrieval = buildRetrieval(index, testCase.query, [], { glossary, boostConfig });
+  const retrieval = buildRetrieval(index, testCase.query, [], { glossary, boostConfig, keyPages });
   const { pass, detail } = check(testCase, retrieval);
   results.push({ testCase, retrieval, pass, detail });
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────
+
+// Every key page must still exist. A moved page is skipped at run time, which
+// is safe but silent; here it fails the build so someone notices.
+const indexUrls = new Set(index.map((p) => p.url.toLowerCase().replace(/\/+$/, '')));
+for (const entry of keyPages) {
+  const exists = indexUrls.has(String(entry.url).toLowerCase().replace(/\/+$/, ''));
+  results.push({
+    testCase: { query: `key page exists: ${short(entry.url)}`, category: 'key-pages' },
+    retrieval: { maxScore: 0, expandedQuery: '', matchedPages: [], scores: new Map() },
+    pass: exists,
+    detail: exists ? 'in index' : 'NOT in search-index.json; update config/key-pages.json',
+  });
+}
 
 const passed = results.filter((r) => r.pass).length;
 const total = results.length;
