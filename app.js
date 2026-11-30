@@ -90,6 +90,7 @@ const el = {
   send: document.getElementById('send'),
   clear: document.getElementById('clear'),
   count: document.getElementById('char-count'),
+  close: document.getElementById('close'),
   limited: document.getElementById('limited-notice'),
   indexStatus: document.getElementById('index-status'),
 };
@@ -99,6 +100,48 @@ const el = {
 renderPrompts();
 loadConfig();
 loadIndex();
+connectToHostPage();
+
+/* ── Inside the CADI site's pop-up ─────────────────────────────────────────
+ * On cadi.port.ac.uk this page opens in an iframe inside a pop-up that the
+ * Google Tag Manager tag draws (gtm/ask-cadi-tag.html). Keys pressed and
+ * buttons clicked in here never reach that page, so closing has to be asked
+ * for by message. The tag checks which site a message came from; nothing
+ * here is sensitive, so messages are sent without a target restriction.
+ *
+ *   to the host page:   cadi-assist:ready   page loaded; host hides its own
+ *                                            fallback close button
+ *                       cadi-assist:close   Close button or Escape
+ *   from the host page: cadi-assist:opened  pop-up shown; put focus in the box
+ */
+function connectToHostPage() {
+  let framed = false;
+  try {
+    framed = window.self !== window.top;
+  } catch {
+    framed = true; // cross-origin access refused: certainly framed
+  }
+  if (!framed) return;
+
+  const tell = (type) => window.parent.postMessage({ type }, '*');
+
+  el.close.hidden = false;
+  el.close.addEventListener('click', () => tell('cadi-assist:close'));
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      tell('cadi-assist:close');
+    }
+  });
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== window.parent) return;
+    if (event.data?.type === 'cadi-assist:opened') el.input.focus();
+  });
+
+  tell('cadi-assist:ready');
+}
 
 async function loadConfig() {
   // Config is optional. Missing files degrade ranking, they do not break it.

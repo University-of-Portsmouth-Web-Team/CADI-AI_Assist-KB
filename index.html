@@ -40,7 +40,7 @@
       --font-display: 'Encode Sans Expanded', 'Segoe UI', sans-serif;
       --font-body:    'Open Sans', 'Segoe UI', sans-serif;
 
-      --max-width: 52rem;
+      --max-width: 60rem;
       --gutter: 1.25rem;
     }
 
@@ -98,6 +98,7 @@
       margin: 0 auto;
       display: flex;
       align-items: baseline;
+      position: relative;
       gap: 0.25rem 1rem;
       flex-wrap: wrap;
     }
@@ -109,6 +110,31 @@
       margin: 0;
     }
     .tagline { font-size: 0.875rem; color: var(--dark-grey); margin: 0; }
+
+    /* Close button. Only shown when the page is open inside the CADI site's
+       pop-up (app.js removes the hidden attribute when framed); opened on its
+       own, there is nothing to close. Text plus icon, so it reads as "close"
+       without relying on recognising an X. */
+    .close-btn {
+      margin-left: auto;
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 2.75rem;
+      padding: 0 0.875rem 0 1rem;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.875rem;
+      color: var(--white);
+      background: var(--purple);
+      border: 1px solid var(--purple);
+      border-radius: 0;
+      cursor: pointer;
+    }
+    .close-btn:hover { background: var(--purple-dark); border-color: var(--purple-dark); }
+    .close-btn[hidden] { display: none; }
+    .close-btn svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
 
     /* ── Main ───────────────────────────────────────────────────────────── */
     main {
@@ -310,6 +336,9 @@
 
     @media (max-width: 34rem) {
       :root { --gutter: 0.875rem; }
+      /* Keep Close on the same row as the name on phones. */
+      .header-inner { flex-wrap: nowrap; align-items: center; }
+      .tagline { display: none; }
       .question { font-size: 1.125rem; }
       .answer { padding: 0.875rem 1rem; }
       /* Full-width question box on phones, buttons on the row beneath. */
@@ -326,6 +355,12 @@
     <div class="header-inner">
       <p class="wordmark">CADI Assist</p>
       <p class="tagline">Answers drawn from the CADI website</p>
+      <button type="button" class="close-btn" id="close" hidden>
+        Close
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" fill="none"/>
+        </svg>
+      </button>
     </div>
   </header>
 

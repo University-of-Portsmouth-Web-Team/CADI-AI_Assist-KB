@@ -18,6 +18,8 @@ Changes from CADI's review of the demo (Marie Kendall-Waters, 18 September 2026)
 - **Light design**, at CADI's request: light grey page, black text, University purple for structure and University blue for links and buttons. Each question is shown as a heading with its answer beneath, more like a results page than a chat. WCAG 2.2 AA contrast checked; the question box stacks full-width on phones.
 - Buttons renamed: **Send** → **Ask**, **Clear** → **New search**.
 - Example prompts now include CADI's two test questions.
+- **Pop-up (GTM tag)** — the tag now lives in the repository as `gtm/ask-cadi-tag.html`; paste it into GTM to deploy. The pop-up fills most of the screen (up to 1280 px wide, 24 px from each edge on desktop; 12 px on tablets; full screen on phones). In the mobile and tablet menu the launcher is now a full-width white "Ask CADI a question" box with a blue search button, instead of a small purple button whose label disappeared on narrow screens.
+- **Close was invisible.** The tag's white close icon sat on the assistant's header, which turned white with the light design. The assistant now shows its own **Close** button (text and icon, purple) in its header whenever it is inside the pop-up, and tells the host page by message. Escape inside the assistant now closes the pop-up too; before, key presses inside the iframe never reached the page. The tag shows its own Close button only until the assistant reports it has loaded, or if it never does, so there is always exactly one. The rest of the page is made `inert` while the pop-up is open, so Tab cannot wander behind it.
 - Worker prompt: news items are described as dated announcements, and guidance pages are linked before news on the same topic.
 
 ## 2.0.1 — 8 September 2026

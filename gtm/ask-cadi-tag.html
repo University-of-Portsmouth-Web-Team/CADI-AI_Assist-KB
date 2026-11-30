@@ -1,0 +1,352 @@
+<!--
+  CADI Assist — Google Tag Manager tag (Custom HTML)  (v3)
+
+  Container GTM-MJ4SM39S. Paste ALL of this, including <script>, into the
+  existing tag in place of v2 — replace, do not add a second tag. (If both
+  ever run, the shared window.__cadiAssistLoaded flag means only the first
+  installs anything.)
+
+  Trigger — unchanged from v2:
+    Trigger type : Page View -> DOM Ready
+    Fire on      : Some DOM Ready Events
+    Condition    : Page Path  equals  /cadi-ai-search-demo-page
+  The script also checks the path itself (PATHS below), so it is inert
+  anywhere else even if the trigger is widened. Then Submit AND Publish:
+  saving alone changes nothing on the live site.
+
+  Changes from v2:
+    - Close was invisible: a translucent white X designed for the old dark
+      assistant, sitting on its new white header. See "Closing" below.
+    - Bigger pop-up: up to 1280px wide, near edge to edge on tablets, full
+      screen on phones (was max 940 x 720).
+    - Mobile and tablet menu: a full-width "Ask CADI a question" search box
+      instead of a small button whose label was hidden under 640px.
+    - "Could not load" fallback now works. v2 waited for the iframe's load
+      event, which also fires when a Content-Security-Policy blocks the frame,
+      so the fallback could never appear. v3 waits for the assistant to say
+      it is ready instead.
+    - Background page made inert while open, instead of a Tab trap that could
+      not see inside the iframe.
+  Kept from v2: waits for the DOM if fired early, watches for a late header,
+  path-only page check (not body class), console logging for GTM Preview,
+  and the cadi_assist_open / cadi_assist_close dataLayer events.
+
+  What it does:
+    - hides the site's own search box and search toggle;
+    - adds an "Ask CADI" button wherever .search-container appears: a purple
+      button in the desktop header, and a full-width search box in the mobile
+      and tablet menu;
+    - opens the assistant (hosted on GitHub Pages) in a pop-up.
+
+  Closing. Clicks and key presses inside the pop-up happen in the assistant's
+  own page, which this page cannot see, so the assistant sends a message when
+  its Close button or Escape is pressed. This tag shows its own Close button
+  only until the assistant has loaded (or if it never loads), so there is
+  always exactly one visible way out.
+
+  Written as ES5 (var, no arrow functions) because older GTM containers reject
+  newer syntax in Custom HTML tags.
+
+  Kept in the repository at gtm/ask-cadi-tag.html. GTM is not version
+  controlled from here: after editing, paste it into GTM, preview, publish.
+-->
+<script>
+(function () {
+  'use strict';
+
+  var WIDGET_URL = 'https://university-of-portsmouth-web-team.github.io/CADI-AI_Assist-KB/';
+  var WIDGET_ORIGIN = 'https://university-of-portsmouth-web-team.github.io';
+  var PATHS = ['/cadi-ai-search-demo-page'];
+  /* Below this width the site shows its mobile/tablet menu. Match it to the
+     theme's breakpoint if the launcher switches style at the wrong width. */
+  var MENU_BREAKPOINT = 1024;
+  /* If the assistant has not said it is ready by then, offer a new tab. */
+  var FALLBACK_MS = 8000;
+  var LOG = '[CADI Assist] ';
+
+  /* Page check by path. Not by body class: on the published page the class is
+     the generic "path-node page-node-type-page". */
+  var path = window.location.pathname.replace(/\/+$/, '');
+  if (PATHS.indexOf(path) === -1) {
+    console.log(LOG + 'not the demo page, doing nothing.');
+    return;
+  }
+  /* GTM can fire a tag more than once. Same flag name as v2 on purpose. */
+  if (window.__cadiAssistLoaded) {
+    console.log(LOG + 'already initialised, skipping.');
+    return;
+  }
+  window.__cadiAssistLoaded = true;
+
+  var PURPLE = '#621360', PURPLE_DARK = '#3C023C', BLUE = '#0078B4', BLUE_DARK = '#004F76';
+  var SEARCH_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/>' +
+    '<path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.75" stroke-linecap="square"/></svg>';
+  var CLOSE_ICON =
+    '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
+    '<path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" fill="none"/></svg>';
+
+  /* ── Styles ──────────────────────────────────────────────────────────── */
+  var mobile = '@media (max-width: ' + (MENU_BREAKPOINT - 0.02) + 'px)';
+  var css = [
+    '#block-uopm-search-form, .search-toggle-btn { display: none !important; }',
+
+    /* Launcher: desktop header */
+    '.cadi-ai-wrap { display: inline-flex; box-sizing: border-box; }',
+    '.cadi-ai-launcher { all: unset; box-sizing: border-box; display: inline-flex; align-items: center;',
+    '  gap: 0.5rem; min-height: 44px; padding: 0 1rem; cursor: pointer;',
+    '  font: 700 1rem/1.2 "Open Sans", "Segoe UI", sans-serif; color: #fff;',
+    '  background: ' + PURPLE + '; border: 1px solid ' + PURPLE + '; }',
+    '.cadi-ai-launcher:hover { background: ' + PURPLE_DARK + '; border-color: ' + PURPLE_DARK + '; }',
+    '.cadi-ai-launcher:focus-visible { outline: 3px solid ' + BLUE + '; outline-offset: 2px; }',
+    '.cadi-ai-launcher svg { width: 20px; height: 20px; flex: 0 0 auto; }',
+    '.cadi-ai-hint { display: none; }',
+
+    /* Launcher: mobile and tablet menu. A full-width white search box with a
+       blue search button: the most recognisable shape for "search" there is,
+       and the only white block on the purple menu, so it cannot be missed. */
+    mobile + ' {',
+    '  .cadi-ai-wrap { display: block; width: 100%; padding: 1rem 14px; }',
+    '  .cadi-ai-launcher { display: flex; width: 100%; min-height: 56px; padding: 0 0 0 1rem;',
+    '    gap: 0.75rem; justify-content: space-between; font-size: 1.125rem; font-weight: 400;',
+    '    color: #000; background: #fff; border: 2px solid #fff; }',
+    '  .cadi-ai-launcher:hover { background: #fff; border-color: #00A0FF; }',
+    '  .cadi-ai-launcher:focus-visible { outline-color: #00A0FF; }',
+    '  .cadi-ai-label { display: none; }',
+    '  .cadi-ai-hint { display: block; text-align: left; }',
+    '  .cadi-ai-launcher svg { box-sizing: border-box; width: 52px; height: 52px; padding: 14px;',
+    '    color: #fff; background: ' + BLUE + '; }',
+    '  .cadi-ai-launcher:hover svg { background: ' + BLUE_DARK + '; }',
+    '}',
+
+    /* Pop-up */
+    '.cadi-ai-modal { position: fixed; inset: 0; z-index: 2147483000; display: flex;',
+    '  align-items: center; justify-content: center; background: rgba(28, 0, 28, 0.62); }',
+    '.cadi-ai-modal[hidden] { display: none; }',
+    '.cadi-ai-panel { position: relative; box-sizing: border-box; background: #F2F2F2;',
+    '  width: min(1280px, calc(100vw - 48px)); height: calc(100vh - 48px); height: calc(100dvh - 48px);',
+    '  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35); }',
+    '.cadi-ai-panel iframe { display: block; width: 100%; height: 100%; border: 0; background: #F2F2F2; }',
+    '.cadi-ai-close { all: unset; box-sizing: border-box; position: absolute; top: 12px; right: 12px; z-index: 1;',
+    '  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 14px 0 16px;',
+    '  cursor: pointer; font: 700 0.875rem/1 "Encode Sans Expanded", "Segoe UI", sans-serif;',
+    '  color: #fff; background: ' + PURPLE + '; border: 1px solid ' + PURPLE + '; }',
+    '.cadi-ai-close:hover { background: ' + PURPLE_DARK + '; }',
+    '.cadi-ai-close:focus-visible { outline: 3px solid ' + BLUE + '; outline-offset: 2px; }',
+    '.cadi-ai-close[hidden] { display: none; }',
+    '.cadi-ai-close svg { width: 16px; height: 16px; }',
+    '.cadi-ai-status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;',
+    '  justify-content: center; gap: 0.5rem; padding: 1.5rem; text-align: center;',
+    '  font: 400 1rem/1.5 "Open Sans", "Segoe UI", sans-serif; color: #505457; }',
+    '.cadi-ai-status[hidden] { display: none; }',
+    '.cadi-ai-status a { color: ' + BLUE + '; font-weight: 700; }',
+    /* Tablet: nearly edge to edge. Phone: the whole screen. */
+    mobile + ' { .cadi-ai-panel { width: calc(100vw - 24px); height: calc(100vh - 24px); height: calc(100dvh - 24px); } }',
+    '@media (max-width: 640px) { .cadi-ai-panel { width: 100vw; height: 100vh; height: 100dvh; box-shadow: none; } }'
+  ].join('\n');
+
+  var style = document.createElement('style');
+  style.id = 'cadi-ai-style';
+  style.appendChild(document.createTextNode(css));
+  document.head.appendChild(style);
+
+  /* ── Launchers ───────────────────────────────────────────────────────── */
+  function makeLauncher() {
+    var wrap = document.createElement('div');
+    wrap.className = 'cadi-ai-wrap';
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'cadi-ai-launcher';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.innerHTML =
+      '<span class="cadi-ai-label">Ask CADI</span>' +
+      '<span class="cadi-ai-hint">Ask CADI a question</span>' + SEARCH_ICON;
+    button.addEventListener('click', onLauncherClick);
+    wrap.appendChild(button);
+    return wrap;
+  }
+
+  /* Adds a launcher to every .search-container (the theme may have one in
+     the desktop header and one in the mobile menu). Falls back to the same
+     header regions as v2. Returns false if nothing to attach to yet. */
+  function mount() {
+    var hosts = document.querySelectorAll('.search-container');
+    if (!hosts.length) {
+      var fallback = document.querySelector('.region-nav-additional') ||
+        document.querySelector('.header__top');
+      hosts = fallback ? [fallback] : [];
+    }
+    if (!hosts.length) return false;
+    for (var i = 0; i < hosts.length; i++) {
+      if (!hosts[i].querySelector('.cadi-ai-launcher')) hosts[i].appendChild(makeLauncher());
+    }
+    console.log(LOG + 'launcher added to ' + hosts.length + ' place(s), site search hidden.');
+    return true;
+  }
+
+  function boot() {
+    if (mount()) return;
+    console.warn(LOG + 'header not found yet, watching for it.');
+    var tries = 0;
+    var observer = new MutationObserver(function () {
+      if (mount() || ++tries > 40) observer.disconnect();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    setTimeout(function () {
+      observer.disconnect();
+      if (!document.querySelector('.cadi-ai-launcher')) {
+        console.error(LOG + 'could not find the header search area. Nothing was added.');
+      }
+    }, 10000);
+  }
+
+  /* A plain "Page View" trigger can fire before <body> exists: wait for it. */
+  if (document.readyState === 'loading') {
+    console.log(LOG + 'DOM not ready, waiting.');
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  function onLauncherClick(event) {
+    open(event.currentTarget);
+  }
+
+  /* ── Pop-up ──────────────────────────────────────────────────────────── */
+  var modal = null, panel, frame, closeButton, statusBox;
+  var ready = false, fallbackTimer = null, lastTrigger = null, madeInert = [];
+
+  function build() {
+    modal = document.createElement('div');
+    modal.className = 'cadi-ai-modal';
+    modal.hidden = true;
+
+    panel = document.createElement('div');
+    panel.className = 'cadi-ai-panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-label', 'Ask CADI');
+    panel.tabIndex = -1;
+
+    closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'cadi-ai-close';
+    closeButton.innerHTML = 'Close ' + CLOSE_ICON;
+    closeButton.addEventListener('click', close);
+
+    statusBox = document.createElement('div');
+    statusBox.className = 'cadi-ai-status';
+    statusBox.setAttribute('role', 'status');
+    statusBox.textContent = 'Loading CADI Assist\u2026';
+
+    frame = document.createElement('iframe');
+    frame.title = 'CADI Assist';
+    frame.src = WIDGET_URL;
+
+    panel.appendChild(statusBox);
+    panel.appendChild(frame);
+    panel.appendChild(closeButton);
+    modal.appendChild(panel);
+    document.body.appendChild(modal);
+
+    /* Clicking the dimmed background closes. mousedown, so a text selection
+       dragged out of the panel does not close it on release. */
+    modal.addEventListener('mousedown', function (event) {
+      if (event.target === modal) close();
+    });
+  }
+
+  function open(trigger) {
+    lastTrigger = trigger || null;
+    if (!modal) build();
+    modal.hidden = false;
+
+    /* Make the rest of the page unreachable while the pop-up is open, so Tab
+       cannot wander into the page behind it. */
+    madeInert = [];
+    var children = document.body.children;
+    for (var i = 0; i < children.length; i++) {
+      var child = children[i];
+      if (child === modal || child.hasAttribute('inert')) continue;
+      child.setAttribute('inert', '');
+      madeInert.push(child);
+    }
+    document.documentElement.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeydown, true);
+
+    if (ready) {
+      focusAssistant();
+    } else {
+      closeButton.focus();
+      startFallbackTimer();
+    }
+    if (window.dataLayer) window.dataLayer.push({ event: 'cadi_assist_open' });
+  }
+
+  function close() {
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    for (var i = 0; i < madeInert.length; i++) madeInert[i].removeAttribute('inert');
+    madeInert = [];
+    document.documentElement.style.overflow = '';
+    document.removeEventListener('keydown', onKeydown, true);
+    if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus();
+    if (window.dataLayer) window.dataLayer.push({ event: 'cadi_assist_close' });
+  }
+
+  function onKeydown(event) {
+    if (event.key === 'Escape' || event.key === 'Esc') {
+      event.preventDefault();
+      close();
+    }
+  }
+
+  function focusAssistant() {
+    frame.focus();
+    frame.contentWindow.postMessage({ type: 'cadi-assist:opened' }, WIDGET_ORIGIN);
+  }
+
+  function startFallbackTimer() {
+    if (fallbackTimer) return;
+    fallbackTimer = setTimeout(function () {
+      if (ready) return;
+      console.error(LOG + 'assistant did not report ready: likely a CSP frame-src block or a network block.');
+      /* Most likely cause: the site's Content-Security-Policy blocking
+         github.io in frames, or a network that blocks it. */
+      frame.style.visibility = 'hidden'; /* whatever did load is not the assistant */
+      statusBox.innerHTML = '';
+      var p = document.createElement('p');
+      p.style.margin = '0';
+      p.textContent = 'CADI Assist could not load here.';
+      var a = document.createElement('a');
+      a.href = WIDGET_URL;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Open CADI Assist in a new tab';
+      statusBox.appendChild(p);
+      statusBox.appendChild(a);
+    }, FALLBACK_MS);
+  }
+
+  /* Messages from the assistant. Only accepted from the assistant's own
+     origin and its own frame. */
+  window.addEventListener('message', function (event) {
+    if (!frame || event.origin !== WIDGET_ORIGIN || event.source !== frame.contentWindow) return;
+    var type = event.data && event.data.type;
+
+    if (type === 'cadi-assist:ready') {
+      console.log(LOG + 'assistant loaded.');
+      ready = true;
+      clearTimeout(fallbackTimer);
+      statusBox.hidden = true;
+      frame.style.visibility = '';
+      /* The assistant now shows its own Close button in its header. */
+      closeButton.hidden = true;
+      if (!modal.hidden) focusAssistant();
+    } else if (type === 'cadi-assist:close') {
+      close();
+    }
+  });
+})();
+</script>

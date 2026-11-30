@@ -75,6 +75,8 @@ cadi-assist/
 │   ├── glossary.json           acronym and synonym expansion
 │   ├── boosts.json             page priorities and de-priorities
 │   └── key-pages.json          CADI's chosen starting page for a topic
+├── gtm/
+│   └── ask-cadi-tag.html       the Google Tag Manager tag: launcher and pop-up on cadi.port.ac.uk
 ├── worker/
 │   ├── worker.js               the Cloudflare Worker
 │   └── wrangler.toml           Worker configuration and all tunables
